@@ -10,6 +10,9 @@ directory. The [local workflow guide](local-workflow.md) explains setup,
 editable plans, repeat/compare, and optional Xorchestrate terminals.
 The direct Rust commands below remain available for individual operations.
 
+The separate [ticket experiment](tickets.md) replays the same cancellation
+contract against three Rust futures and retains every observed transition.
+
 ## 1. Separate observation, candidate, and intent
 
 Inspect the existing recorded relationships, then derive a candidate for `parser`:
