@@ -74,6 +74,18 @@ def reuse_case(row):
                        "/residual": row["residual"]}}
 
 
+def handoff_case(row):
+    endpoints = {"from": "producer", "to": "consumer"}
+    producer, consumer = row["request"]["primitives"]
+    return {"id": row["id"], "name": "composition.handoff",
+            "arguments": {"request": row["request"], **endpoints},
+            "expect": {"/basis": "declared_intervals", "/from": "producer", "/to": "consumer",
+                       "/producer_output": producer["contract"]["output"],
+                       "/consumer_input": consumer["contract"]["input"],
+                       "/interval_fits": not row["gap"], "/gap": row["gap"],
+                       "/witness": row["witness"], "/missing_assumptions": []}}
+
+
 def encode(value):
     return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
 
@@ -81,7 +93,8 @@ def encode(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--radius", type=int, choices=(1, 2, 3), default=2)
-    parser.add_argument("--emit", choices=("summary", "rows", "reuse"), default="summary")
+    projections = {"reuse": reuse_case, "handoff": handoff_case}
+    parser.add_argument("--emit", choices=("summary", "rows", *projections), default="summary")
     args = parser.parse_args()
     rows = list(reference(args.radius))
     counts = summary(rows)
@@ -97,8 +110,9 @@ def main():
     elif args.emit == "rows":
         sys.stdout.buffer.write(encode(rows))
     else:
+        project = projections[args.emit]
         plan = {"schema_version": 1, "scenarios": [
-            {"id": args.emit, "cases": [reuse_case(row) for row in rows]}]}
+            {"id": args.emit, "cases": [project(row) for row in rows]}]}
         sys.stdout.buffer.write(encode(plan))
 
 

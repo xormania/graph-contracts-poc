@@ -52,6 +52,7 @@ cargo run --locked -- neighbors --graph examples/graph.json --subject parser
 cargo run --locked -- path --graph examples/graph.json --from caller --to store --max-depth 2
 cargo run --locked -- check --backend native --contract examples/native.json --input examples/input.json
 cargo run --locked -- match --request examples/reuse.json
+cargo run --locked -- handoff --request examples/coupling-gap.json --from lower_range --to upper_range
 ```
 
 The supplied reuse example covers inputs `[5,10]` and leaves `[1,4]` unresolved.
@@ -79,6 +80,7 @@ finds a binding anywhere; the current CUE example requires it first. See
 | `check` | Backend, native contract document, independent input |
 | `compare` | Two authored contracts evaluated on the same input |
 | `match` | Declared capabilities, input/output intervals, assumptions, couplings |
+| `handoff` | Proposed direction, intermediate gaps and least permitted counterexample |
 | `discover` / `provider` | CLI-provider discovery and one-request invocation |
 
 Run `cargo run --locked -- --help` or append a command followed by `--help`.

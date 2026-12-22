@@ -75,6 +75,7 @@ fn cli_and_provider_discovery_expose_the_same_capabilities() {
         "contract.evaluate",
         "contract.compare",
         "reuse.analyze",
+        "composition.handoff",
     ] {
         let capability = capabilities
             .iter()
@@ -83,6 +84,43 @@ fn cli_and_provider_discovery_expose_the_same_capabilities() {
         assert_eq!(capability["input_schema"]["type"], "object");
         assert_eq!(capability["input_schema"]["additionalProperties"], false);
     }
+}
+
+#[test]
+fn handoff_cli_and_provider_bind_the_same_directed_request() {
+    let path = "examples/coupling-gap.json";
+    let (output, direct) = invoke(
+        binary().args([
+            "handoff",
+            "--request",
+            path,
+            "--from",
+            "lower_range",
+            "--to",
+            "upper_range",
+        ]),
+        None,
+    );
+    assert!(output.status.success());
+    let request: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let query = |from: &str, to: &str| {
+        let message = json!({
+            "name": "composition.handoff",
+            "arguments": {"request": request, "from": from, "to": to},
+        });
+        invoke(binary().arg("provider"), Some(&message))
+    };
+    let (output, provider) = query("lower_range", "upper_range");
+    assert!(output.status.success());
+    assert_eq!(direct, provider);
+    assert_eq!(provider["witness"], 0);
+    assert_eq!(provider["interval_fits"], false);
+    assert!(provider.get("complete").is_none());
+    let (output, reverse) = query("upper_range", "lower_range");
+    assert!(output.status.success());
+    assert_ne!(direct["input_digest"], reverse["input_digest"]);
+    assert_eq!(reverse["witness"], 10);
+    assert_eq!(query("missing", "upper_range").0.status.code(), Some(2));
 }
 
 #[test]

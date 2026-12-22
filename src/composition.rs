@@ -5,7 +5,8 @@
 //! implementation correctness, or general subtraction of behavioral contracts.
 //! Assumptions and coupling obligations are satisfied only by explicit, exact
 //! entries in established_assumptions. Evidence strings are preserved references;
-//! this module does not verify their contents.
+//! this module does not verify their contents. A separate handoff query compares
+//! the output and input intervals of two explicitly selected endpoints.
 
 use std::collections::BTreeSet;
 
@@ -103,17 +104,7 @@ pub struct CompositionReport {
     pub complete: bool,
 }
 
-/// Compare primitive declarations with a required contract.
-///
-/// A primitive may accept a wider input domain, but must guarantee an output
-/// domain contained in the required output domain. Its input intersection counts
-/// toward coverage only when every declared assumption is explicitly established.
-/// Every listed coupling is checked independently of primitive compatibility.
-///
-/// Returns an error for unsupported schema versions, invalid bounds, duplicate or
-/// empty identities, duplicate or empty assumption/obligation entries, or coupling
-/// endpoints that do not identify a primitive.
-pub fn analyze(request: &MatchRequest) -> Result<CompositionReport, String> {
+fn validate_request(request: &MatchRequest) -> Result<BTreeSet<&str>, String> {
     if request.schema_version != SCHEMA_VERSION {
         return Err(format!(
             "unsupported schema_version {}; expected {}",
@@ -174,6 +165,78 @@ pub fn analyze(request: &MatchRequest) -> Result<CompositionReport, String> {
         )?;
     }
 
+    Ok(established)
+}
+
+/// Results concern a single proposed value transfer, even when assumptions
+/// remain open. Named couplings are assessed separately by [analyze].
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct HandoffReport {
+    pub schema_version: u32,
+    pub basis: &'static str,
+    pub from: String,
+    pub to: String,
+    pub producer_output: Interval,
+    pub consumer_input: Interval,
+    pub interval_fits: bool,
+    /// Permitted intermediate values outside the consumer's domain.
+    pub gap: Vec<Interval>,
+    /// Least such value, if any. Reachability is unknown.
+    pub witness: Option<i64>,
+    pub missing_assumptions: Vec<String>,
+}
+
+/// Does every declared output of `from` fit the input of `to` unchanged?
+/// Direction is caller-supplied. No existing coupling implies data flow.
+pub fn handoff(request: &MatchRequest, from: &str, to: &str) -> Result<HandoffReport, String> {
+    let established = validate_request(request)?;
+    let endpoint = |id: &str| {
+        request
+            .primitives
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or_else(|| format!("Unknown primitive '{id}'"))
+    };
+    let producer = endpoint(from)?;
+    let consumer = endpoint(to)?;
+    let output = &producer.contract.output;
+    let input = &consumer.contract.input;
+    let accepted = intersection(output, input);
+    let gap = remaining(output, accepted.as_slice());
+    let interval_fits = gap.is_empty();
+    let missing: BTreeSet<_> = producer
+        .assumptions
+        .iter()
+        .chain(&consumer.assumptions)
+        .filter(|name| !established.contains(name.as_str()))
+        .cloned()
+        .collect();
+    Ok(HandoffReport {
+        schema_version: SCHEMA_VERSION,
+        basis: "declared_intervals",
+        from: from.to_owned(),
+        to: to.to_owned(),
+        producer_output: output.clone(),
+        consumer_input: input.clone(),
+        interval_fits,
+        witness: gap.first().map(|i| i.min),
+        gap,
+        missing_assumptions: missing.into_iter().collect(),
+    })
+}
+
+/// Compare primitive declarations with a required contract.
+///
+/// A primitive may accept a wider input domain, but must guarantee an output
+/// domain contained in the required output domain. Its input intersection counts
+/// toward coverage only when every declared assumption is explicitly established.
+/// Every listed coupling is checked independently of primitive compatibility.
+///
+/// Returns an error for unsupported schema versions, invalid bounds, duplicate or
+/// empty identities, duplicate or empty assumption/obligation entries, or coupling
+/// endpoints that do not identify a primitive.
+pub fn analyze(request: &MatchRequest) -> Result<CompositionReport, String> {
+    let established = validate_request(request)?;
     let matches: Vec<PrimitiveMatch> = request
         .primitives
         .iter()
