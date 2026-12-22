@@ -105,6 +105,17 @@ jobs:
           print(json.dumps({"status": "passed", "cases_per_run": len(first["cases"]),
                             "fresh_runs": [first["id"], second["id"]]}))
           PY
+      - name: Check the finite reference against declared reuse
+        run: |
+          data=target/local-workflow/handoff
+          mkdir -p "$data"
+          python3 scripts/handoff.py > "$data/reference.json"
+          cat "$data/reference.json"
+          python3 scripts/handoff.py --emit rows > "$data/rows.json"
+          echo "f0b589e930575683acdec28c0b956cadd7855c7c04ceeeb6bb566abc0c98fefc  $data/rows.json" | sha256sum --check
+          python3 scripts/handoff.py --emit reuse > "$data/reuse.json"
+          echo "1786b9373334cc2d6249e155d286eb6a3a9aa6b2f70f5ef6ed282d11c3778d7f  $data/reuse.json" | sha256sum --check
+          python3 scripts/poc.py run --no-build --plan "$data/reuse.json" --output "$data/runs"
       - name: Probe the real CLI provider through the public launcher
         run: python3 scripts/poc.py probe-host
       - name: Probe real terminal adapters and calibrate cleanup

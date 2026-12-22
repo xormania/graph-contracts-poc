@@ -122,6 +122,9 @@ The result does not synthesize a dispatcher, execute the primitives, or establis
 composition. Residual intervals are exact for this bounded calculation, not a general
 quotient of behavioral contracts.
 
+[Directed handoff study](handoff.md) fixes a reusable corpus of declarations and
+compares alternative coverage with the values that may cross a single handoff.
+
 ## 4. Change the implementation seam
 
 | Edit | Question it helps answer |
