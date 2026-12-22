@@ -65,6 +65,20 @@ MUTATIONS = (
         "valid_parts_do_not_discharge_missing_coupling_obligations",
     ),
     Mutation(
+        "handoff_accepts_any_overlap",
+        "src/composition.rs",
+        r"let\s+interval_fits\s*=\s*gap\.is_empty\(\);",
+        "let interval_fits = accepted.is_some();",
+        "handoff_checks_every_output_and_retains_both_gaps",
+    ),
+    Mutation(
+        "handoff_drops_second_gap",
+        "src/composition.rs",
+        r"let\s+gap\s*=\s*remaining\(output,\s*accepted\.as_slice\(\)\);",
+        "let gap: Vec<_> = remaining(output, accepted.as_slice()).into_iter().take(1).collect();",
+        "handoff_checks_every_output_and_retains_both_gaps",
+    ),
+    Mutation(
         "missing_observation_claimed_satisfied",
         "src/evaluation.rs",
         r'\(\s*Status::Unknown\s*,\s*"No observation exists at this pointer"\s*,?\s*\)',

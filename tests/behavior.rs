@@ -192,6 +192,51 @@ fn valid_parts_do_not_discharge_missing_coupling_obligations() {
 }
 
 #[test]
+fn handoff_checks_every_output_and_retains_both_gaps() {
+    let (min, max) = (i64::MIN, i64::MAX);
+    let edges = [
+        ((0, 50), (5, 15), vec![(0, 4), (16, 50)]),
+        ((5, 15), (5, 15), vec![]),
+        ((5, 15), (0, 50), vec![]),
+        ((-2, 0), (0, 4), vec![(-2, -1)]),
+        ((1, 2), (3, 5), vec![(1, 2)]),
+        ((min, max), (min, max - 1), vec![(max, max)]),
+    ];
+    for (output, accepted, expected) in edges {
+        let declarations = request(vec![
+            primitive("b", accepted, (7, 7)),
+            primitive("a", (1, 4), output),
+        ]);
+        let input: MatchRequest = serde_json::from_value(declarations).unwrap();
+        let report = composition::handoff(&input, "a", "b").unwrap();
+        assert_eq!(report.interval_fits, expected.is_empty());
+        assert_eq!(report.witness, expected.first().map(|pair| pair.0));
+        let gaps: Vec<_> = report.gap.iter().map(|i| (i.min, i.max)).collect();
+        assert_eq!(gaps, expected);
+    }
+}
+
+#[test]
+fn handoff_follows_explicit_direction_and_keeps_conditions_visible() {
+    let mut declarations = request(vec![
+        primitive("a", (1, 4), (5, 15)),
+        primitive("b", (5, 15), (10, 20)),
+    ]);
+    declarations["primitives"][0]["assumptions"] = json!(["current", "stable"]);
+    declarations["primitives"][1]["assumptions"] = json!(["current", "ready"]);
+    declarations["established_assumptions"] = json!(["stable"]);
+    let mut input: MatchRequest = serde_json::from_value(declarations).unwrap();
+    let forward = composition::handoff(&input, "a", "b").unwrap();
+    assert!(forward.interval_fits);
+    assert_eq!(forward.missing_assumptions, ["current", "ready"]);
+    let reverse = composition::handoff(&input, "b", "a").unwrap();
+    assert_eq!(reverse.witness, Some(10));
+    assert!(composition::handoff(&input, "a", "absent").is_err());
+    input.primitives[1].id = "a".to_owned();
+    assert!(composition::handoff(&input, "a", "a").is_err());
+}
+
+#[test]
 fn malformed_compositions_are_errors_instead_of_partial_successes() {
     let base = request(vec![primitive("p", (1, 10), (2, 8))]);
     let mut reversed = base.clone();

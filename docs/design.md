@@ -10,7 +10,7 @@ Xorchestrate owns orchestration; no second session or workflow engine is introdu
 | --- | --- |
 | [graph](../src/graph.rs) | Snapshot values, structural validation, deterministic queries, candidate derivation |
 | [evaluation](../src/evaluation.rs) | Native and CUE contract evaluation through `Evaluator` |
-| [composition](../src/composition.rs) | Declared interval coverage, assumptions, coupling gaps, residual intervals |
+| [composition](../src/composition.rs) | Declared interval coverage, assumptions, coupling gaps, residual intervals and directed handoffs |
 | [provider](../src/provider.rs) | Discovery and JSON argument/result mapping to domain operations |
 | [main](../src/main.rs) | CLI argument parsing, bounded file/stdin input, result presentation |
 
@@ -83,7 +83,7 @@ Its agreement field describes those results only.
 | Reuse existing capabilities before realizing the remainder | Declared alternatives cover integer domains; discovery and realization are open extensions |
 | Interactions carry obligations of their own | Explicit coupling gaps can prevent a complete result despite full interval coverage |
 | Completed compositions can become reusable capabilities | Recursive promotion and multiple granularities remain experiments to design |
-| Refinement and equivalence matter | Directional input/output coverage is explored; general behavioral refinement is unimplemented |
+| Refinement and equivalence matter | [Directed handoffs](handoff.md) check a single interval implication. General behavioral refinement remains open. |
 | Compare marginal decomposition utility with marginal cost | Authoring and verification effort can be recorded; no economic optimizer is implemented |
 | Contract boundaries may illuminate an entropy-based account | The hypothesis is retained; no entropy metric or physical equivalence is asserted |
 

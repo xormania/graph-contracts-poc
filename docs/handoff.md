@@ -78,3 +78,29 @@ different binary to replay captured requests for the same operation. Changing
 the question calls for a fresh plan with matching row IDs. CI retains the
 plans, requests and results under `handoff/` in the local workflow artifact.
 No Rattle toolchain, source extraction, or proof of a whole pipeline is involved.
+
+## Directed transfers
+
+```sh
+mkdir -p experiments/local
+cargo run --locked -- handoff --request examples/coupling-gap.json --from lower_range --to upper_range
+python3 scripts/handoff.py --emit handoff > experiments/local/handoff.json
+python3 scripts/poc.py run --plan experiments/local/handoff.json
+```
+
+The CLI uses the same Rust function as the provider operation
+`composition.handoff`. Supply `request` (the original reuse document), `from`
+and `to`. The input digest covers all three arguments. The explicit direction
+describes an experiment. A shared budget or a graph edge never implies a transfer.
+
+For the [editable example](../examples/coupling-gap.json), the producer may return
+0 through 50 and the consumer accepts 5 through 15. Expect `interval_fits=false`,
+`gap` covering [0,4] and [16,50], and `witness=0`. Change the producer's output
+to [5,15] and the handoff fits. Reverse the direction and the gap is [10,20].
+The budget remains an independent question in all three cases.
+
+The answer concerns declared intervals only. Missing endpoint assumptions are
+reported as a sorted union. A fit can coexist with open assumptions. Use
+`reuse.analyze` for attribution by primitive and the separate coupling findings.
+A repeated endpoint models two uses of the same declaration. This calculation
+does not cover cancellation, state changes, dispatch, or parent behavior.

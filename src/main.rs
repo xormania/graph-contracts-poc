@@ -83,6 +83,15 @@ enum Operation {
         #[arg(long)]
         request: PathBuf,
     },
+    /// Find declared intermediate values a proposed consumer cannot accept.
+    Handoff {
+        #[arg(long)]
+        request: PathBuf,
+        #[arg(long)]
+        from: String,
+        #[arg(long)]
+        to: String,
+    },
     /// Emit CLI provider discovery metadata.
     Discover,
     /// Read one Xorchestrate CLI-provider request from stdin and emit one result.
@@ -191,6 +200,13 @@ fn run(cli: Cli) -> Result<(Value, bool), String> {
         )),
         Operation::Match { request } => Ok((
             invoke("reuse.analyze", json!({"request":read_json(&request)?}))?,
+            true,
+        )),
+        Operation::Handoff { request, from, to } => Ok((
+            invoke(
+                "composition.handoff",
+                json!({"request":read_json(&request)?,"from":from,"to":to}),
+            )?,
             true,
         )),
         Operation::Discover => Ok((provider::discover(), true)),

@@ -3,7 +3,7 @@
 //! Arguments are inline domain documents. Transport context is not interpreted
 //! as authority; the calling host owns authorization and orchestration.
 
-use crate::composition::{MatchRequest, analyze};
+use crate::composition::{MatchRequest, analyze, handoff};
 use crate::evaluation::{
     CueEvaluator, EvaluationReport, Evaluator, NativeEvaluator, Status, digest,
 };
@@ -157,6 +157,16 @@ pub fn execute(
                 "note":"Agreement applies to these inputs and authored contracts; it does not prove equivalent languages."}),
             )
         }
+        "composition.handoff" => {
+            check_keys(arguments, &["request", "from", "to"])?;
+            let request: MatchRequest =
+                serde_json::from_value(required(arguments, "request")?.clone())
+                    .map_err(|error| error.to_string())?;
+            let report = handoff(&request, text(arguments, "from")?, text(arguments, "to")?)?;
+            let mut result = serde_json::to_value(report).map_err(|error| error.to_string())?;
+            result["input_digest"] = json!(digest(arguments));
+            Ok(result)
+        }
         "reuse.analyze" => {
             check_keys(arguments, &["request"])?;
             let request: MatchRequest =
@@ -207,6 +217,12 @@ pub fn discover() -> Value {
             "contract.compare",
             "Compare native and CUE evaluations on the same input.",
             vec!["native", "cue", "input"],
+            vec![],
+        ),
+        (
+            "composition.handoff",
+            "Compare one declared output interval with a proposed consumer input.",
+            vec!["request", "from", "to"],
             vec![],
         ),
         (

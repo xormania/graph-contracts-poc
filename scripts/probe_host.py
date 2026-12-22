@@ -82,7 +82,7 @@ def probe(root: Path, cue: Path | None = None, binary: Path | None = None) -> di
         check("public_port_structure", isinstance(provider, CapabilityProvider), type(provider).__name__)
         capabilities = {item.name: item for item in provider.discover()}
         required = {"graph.inspect", "graph.neighbors", "graph.path", "contract.derive",
-                    "contract.evaluate", "contract.compare", "reuse.analyze"}
+                    "contract.evaluate", "contract.compare", "reuse.analyze", "composition.handoff"}
         check("discovery", required <= capabilities.keys(), sorted(capabilities))
 
         def invoke(name, arguments, instance=provider, catalog=capabilities):
@@ -139,6 +139,11 @@ def probe(root: Path, cue: Path | None = None, binary: Path | None = None) -> di
         for name, expected in (("reuse.json", False), ("reuse-complete.json", True), ("coupling-gap.json", False)):
             report = invoke("reuse.analyze", {"request": fixture(name)})
             check(name, report["complete"] is expected, report)
+
+        report = invoke("composition.handoff", {"request": fixture("coupling-gap.json"),
+                                                "from": "lower_range", "to": "upper_range"})
+        check("directed_handoff", report["interval_fits"] is False
+              and report["gap"] == [{"min": 0, "max": 4}, {"min": 16, "max": 50}], report)
 
         def expect_error(name, action, expected):
             try:

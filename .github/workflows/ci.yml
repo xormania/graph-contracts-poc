@@ -116,6 +116,12 @@ jobs:
           python3 scripts/handoff.py --emit reuse > "$data/reuse.json"
           echo "1786b9373334cc2d6249e155d286eb6a3a9aa6b2f70f5ef6ed282d11c3778d7f  $data/reuse.json" | sha256sum --check
           python3 scripts/poc.py run --no-build --plan "$data/reuse.json" --output "$data/runs"
+      - name: Check directed transfers on the same declarations
+        run: |
+          data=target/local-workflow/handoff
+          python3 scripts/handoff.py --emit handoff > "$data/handoff.json"
+          echo "641e7853c1bc923b84fe1009520ced2b0aed15419ba087d329826663fc311be2  $data/handoff.json" | sha256sum --check
+          python3 scripts/poc.py run --no-build --plan "$data/handoff.json" --output "$data/runs"
       - name: Probe the real CLI provider through the public launcher
         run: python3 scripts/poc.py probe-host
       - name: Probe real terminal adapters and calibrate cleanup
