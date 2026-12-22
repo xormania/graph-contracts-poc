@@ -79,6 +79,14 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_poc_workflow.py' -v
       - name: Calibrate workflow checks
         run: python3 scripts/prove_poc_red.py
+      - name: Measure two-ticket cancellation across three implementations
+        run: |
+          data=target/local-workflow/tickets
+          mkdir -p "$data"
+          cargo build --locked --example tickets
+          python3 scripts/tickets.py > "$data/plan.json"
+          echo "234588140469662ac1100319cbb57849ee8c8b89ca9c89088a12dc7be1c85cd2  $data/plan.json" | sha256sum --check
+          python3 scripts/poc.py --binary target/debug/examples/tickets run --plan "$data/plan.json" --output "$data/runs"
       - name: Run and repeat all documented experiments
         run: |
           python3 - <<'PY'

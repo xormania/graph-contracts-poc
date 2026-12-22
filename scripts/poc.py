@@ -250,8 +250,9 @@ def identity(value: str | Path, version_argument: str):
 def source_identity(root: Path):
     # Binary identity is authoritative for what ran. Source identity is additional context.
     paths = [root / "Cargo.toml", root / "Cargo.lock", root / "rust-toolchain.toml"]
-    if (root / "src").is_dir():
-        paths.extend(sorted((root / "src").rglob("*.rs")))
+    for folder in ("src", "examples"):
+        if (root / folder).is_dir():
+            paths.extend(sorted((root / folder).rglob("*.rs")))
     if (root / "scripts").is_dir():
         paths.extend(sorted((root / "scripts").glob("*.py")))
     paths.append(root / "poc/host-lock.json")
